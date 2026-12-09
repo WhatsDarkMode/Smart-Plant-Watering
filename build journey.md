@@ -608,3 +608,16 @@
         - A click means the coil works, not the load circuit. Split a
           fault like this in half: pump straight to the charger first,
           then the wiring.
+
+28. Assembled rig... introducing SAPH!
+  - Needed to order a new plug (which could have both USB-C and USB2). 
+    Reused a box i'd receivewed a gift in, this clear plastic box allowed
+    enough space and i thought it was cool you could see inside it 
+    (SAPH Rig 1 - 3 photos). 
+    I had initially started making cutouts in a cardboard box, but decided
+    this wouldnt work well (Unused SAPH Rig photo)
+  - Finalised the Ignition Dashboard (Ignition Dashboard photo)
+  - Uploaded photos of unassembled and assembled component photos pre-rig 
+  (Assmebled Components pre-rig, Unassmbled Components)
+  - SAPH is now fully deployed, time to monitor whether the Basil plant
+  is actually being watered by SAPH.

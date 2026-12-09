@@ -25,10 +25,10 @@ except ImportError:
 # ---------- Settings (all provisional, tune as you learn more) ----------
 FLOAT_WATER_PRESENT = 1   # float up reads 1 (known weakness, see ADR-004)
 
-DRY_THRESHOLD = 1700      # soil average above this = too dry, start watering
+DRY_THRESHOLD = 1500      # soil average above this = too dry, start watering
 WET_THRESHOLD = 1300      # soil average below this = watered enough, stop
 
-PUMP_SECONDS = 5          # length of one watering burst
+PUMP_SECONDS = 2          # length of one watering burst
 SOAK_SECONDS = 90         # wait after a burst for water to reach the probe
 MAX_BURSTS = 3            # most bursts in one watering episode
 COOLDOWN_SECONDS = 1800   # rest after an episode where the soil didn't respond
@@ -39,7 +39,7 @@ CHECK_SECONDS = 60        # how often to check the soil normally
 AUTO_DAILY_BUDGET_SECONDS = 60
 
 # Manual mode (from Ignition). Fixed here, never settable over Modbus.
-MANUAL_PUMP_SECONDS = 5       # one manual burst
+MANUAL_PUMP_SECONDS = 2       # one manual burst
 MANUAL_GAP_SECONDS = 10       # rest between manual bursts
 MANUAL_TIMEOUT_SECONDS = 600  # no manual activity for this long: back to Auto
 MANUAL_BUDGET_SECONDS = 60    # most manual pump time in one hour
