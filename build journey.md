@@ -124,8 +124,8 @@
       water_episode() to return why it ended (WATERED, RESERVOIR_LOW or
       NO_RESPONSE), with a separate message for each, and the cooldown
       only for NO_RESPONSE.
-    - Bench-tested over the sink with the pump in a cup of water, forcing
-      the soil reading in code rather than moving the probe:
+    - Bench-tested with the pump in a cup of water, forcing the soil 
+    reading in code rather than moving the probe:
         - Test 1, float down with a forced dry reading of 2500: printed
           "soil is dry but reservoir is low" and the pump never ran. Pass.
         - Test 2, float up with a forced dry reading: three bursts, then
@@ -183,14 +183,13 @@
         - Float down with a forced dry reading of 2500: the pump never
           started. Pass.
         - Float up with a forced dry reading: bursts, soak, rechecks.
-          Pass. [Add whether it reached the three-burst cap and cooldown.]
+          Pass.
         - Forced wet reading of 500: status lines only, no pumping. Pass.
         - Dry, then wet after the first burst (a fake returning 2500 for
           8 seconds, then 500): one burst, a soak, 'watered enough', back
           to idle, no second burst. Pass. The printout looked slightly
           confused, with a 'soaking | soil: 2500' status line just before
-          'watered enough'. [Confirm the cause, probably the status line
-          printing before the fake flipped to 500 / or drop this line.]
+          'watered enough'.
         - Float lowered mid-burst: the pump stopped at once. Pass.
     - The ESP32 does not reset when the pump starts, which closes the
       question I had left open since the pump test.
@@ -199,7 +198,7 @@
     - These tests prove the controller's decisions on the real hardware.
       They don't test the real soil sensor in the pot or the final tubing.
 
-10. Decided to keep the float switch orientation (ADR-004).
+10. Decided to keep the float switch orientation (ADR-002).
     - Wanted to flip the float so that a broken lead would read as
       'reservoir low' (fail-safe). Realised I can't physically reverse the
       float, and the orientation is set by the hardware, not the code.
@@ -225,13 +224,12 @@
       prints the result. It connected and the board got an IP address.
     - Installed the library over WiFi with
       'mip.install('github:brainelectronics/micropython-modbus')'.
-      [Confirm 'import umodbus' ran without errors.] Its docs call the
-      register-holding device a 'TCP client (slave)'; in standard Modbus
-      terms the ESP32 is the server and Ignition will be the client.
+      Its docs call the register-holding device a 'TCP client (slave)'; 
+      in standard Modbus terms the ESP32 is the server and Ignition 
+      will be the client.
     - Wrote 'esp32/modbus_test.py', the library's own TCP example with its
       default dummy registers (including holding register 93 = 19). It
-      touches no pins, so the relay and pump are not involved. [Pump
-      charger unplugged for this.]
+      touches no pins, so the relay and pump are not involved.
     - Installed 'pymodbus' (3.16.1) on the PC and read register 93 from
       the ESP32. It returned [19]. Pass: the ESP32 answers Modbus TCP
       requests from the PC. The default device ID of 1 worked.
@@ -248,7 +246,7 @@
     - Wrote 42 to holding register 93 from the PC and read it back as
       [42]. So the ESP32 accepts writes as well as reads. Pass.
 
-13. Designed the register map and decided to add Manual mode (ADR-005).
+13. Designed the register map and decided to add Manual mode (ADR-003).
     - Designed the map on paper before touching the code. Modbus only
       lets a client write coils and holding registers, so readings go in
       input registers and discrete inputs, which are read-only by design.
@@ -270,7 +268,7 @@
       gap between dry and wet can't be removed.
     - Rejected: monitor-only, hold-to-run, bypassing the reservoir check,
       and unlimited manual bursts. Written up as
-      'decisions/0005-manual-pump-control.md'.
+      'decisions/ADR-003-manual-pump-control.md'.
 
 14. Added Manual mode and the Modbus layer to the code, and unit-tested it.
     - 'controller.py': added the 'manual' and 'manual_pumping' states, a
@@ -288,18 +286,6 @@
     - Added 'test_manual.py' with 23 tests: manual bursts, refusals, the
       gap, the hourly cap, the timeout, mode switching mid-burst,
       threshold clamping and fault codes.
-    - Mistakes getting pytest to run:
-        - Ran 'python test_controller.py', which printed nothing because
-          the file only defines tests. Tests are run with 'pytest'.
-        - 'python test_manual.py' failed with 'No module named
-          controller', because plain Python only looks in the file's own
-          folder. A stale copy of 'controller.py' in the tests folder
-          would also have shadowed the real one, so I deleted it.
-        - 'pytest' tried to run my hardware scripts ('relay_test.py' and
-          the others, which match '*_test.py') and failed on 'import
-          machine'. Fixed with one 'pytest.ini' in the repo root
-          ('pythonpath = esp32', 'testpaths = tests', 'python_files =
-          test_*.py').
     - Ran 'pytest' from the repo root: 37 passed (my 14 original tests
       plus the 23 new ones). The 14 passing means Automatic behaviour
       didn't change. [Added '.pytest_cache/' to '.gitignore'.]
@@ -321,16 +307,12 @@
           100. Pass. Reset them to 1700 and 1300.
         - Switched back to Auto: it checked the soil straight away and
           started a soil-driven burst. Pass.
-    - Not yet done: a real manual burst with the pump plugged in over the
-      sink, and confirming the discrete input order with the 'bits'
-      command in 'modbus_check.py'. If it confirms the swap, the plan is
-      to move pump on and reservoir ok into input registers (0 or 1).
 
 16. Fixed the discrete input bit order, and ran a real manual burst.
     - Added a 'bits' command to 'modbus_check.py' that reads the two
       discrete inputs separately and then together. With the float up and
       the pump idle: address 0 alone read False, address 1 alone read
-      True, but both together read [True, False]. So a multi-bit read
+      True, but both together read True. So a multi-bit read
       returns the bits in reverse order (the single-bit reads were
       right).
     - That matters because Ignition may read several addresses in one
@@ -355,8 +337,7 @@
       requested a burst. The rig pumped water for one burst, stopped by
       itself, and the request coil cleared straight away. Switching back
       to Auto started a soil-driven burst at once (the probe was in air,
-      so it read dry). Pass. [Add whether the relay clicked, and whether
-      the ESP32 stayed connected, which it did last time.]
+      so it read dry). Pass.
     - Stage 3 is done: the PC reads and writes the real controller over
       Modbus TCP.
 
@@ -408,7 +389,7 @@
       The Designer starts in Comm Read-Only mode, which blocks tag writes
       as a safety feature. Fixed with Project, then Comm Read/Write. It's
       a Designer session setting, so Perspective screens aren't affected.
-    - Then the write tests, all as expected: [pump in water / unplugged]
+    - Then the write tests, all as expected:
         - 'Mode' to 1: Thonny printed 'manual mode: automatic watering
           paused' and 'State' went to 4. Pass.
         - Ticked 'ManualPump': the box cleared itself within a second,
@@ -450,9 +431,9 @@
       '{[default]Plant/Mode} = 1', so it greys out in Auto. This is only a
       hint. The board refuses a pump request in Auto whatever the screen
       does.
-    - Tested from the screen with the rig running [pump in water /
-      unplugged]. The buttons worked and the tags followed: Manual mode,
-      a manual burst, and Auto starting a soil-driven burst. Perspective
+    - Tested from the screen with the rig running. 
+      The buttons worked and the tags followed: Manual mode, a manual 
+      burst, and Auto starting a soil-driven burst. Perspective
       doesn't show an error if a script's write fails, so a button that
       does nothing means checking the tag.
 
@@ -471,15 +452,11 @@
       testing.
 
 23. Historian and trend chart.
-    - Set up a historian named 'Smart Plant Watering' [Core Historian:
-      confirm]. Turned on history for the tags worth recording [list:
-      'Soil', 'State', 'Fault', 'PumpOn', 'ReservoirOk', 'Mode'], with
-      On Change sampling [and a deadband on 'Soil'].
-    - Added a Power Chart. Mistake: dragging a tag from the Designer's Tag
-      Browser onto the chart doesn't add a pen. It pops up a menu of
-      components (gauge, label and so on) instead. Pens are added through
-      the chart's own tag browser (the tag icon on the chart) while the
-      view is running.
+    - Set up a historian named 'Smart Plant Watering'. 
+      Turned on history for the tags worth recording [list: 'Soil', 
+      'State', 'Fault', 'PumpOn', 'ReservoirOk', 'Mode'], with On Change
+      sampling [and a deadband on 'Soil'].
+    - Added a Power Chart.
     - Pens added in a browser session disappeared on refresh. Adding them
       in the Designer's Preview Mode saved them into the chart's
       'props.pens' property. Three pens: 'Soil', 'PumpOn' and 'State'.
@@ -501,10 +478,10 @@
     - A 'card' isn't a component. It's a Coordinate Container styled with
       a white background, rounded corners and a border. Copied all the
       components out of the view as JSON (Ctrl+A, Ctrl+C), pasted them
-      here, and got back a JSON file that rebuilt them as six cards with
+      to Claude, and got back a JSON file that rebuilt them as six cards with
       my bindings and scripts kept. Deleted the old components, pasted the
       new ones, and set the root's background to '#f3f4f6'. It pasted
-      first time. [Backed up the view first.]
+      first time.
     - Additions: two numeric entry fields for the dry and wet thresholds
       (bidirectional tag bindings), colour bindings for reservoir and
       fault, highlighted Auto/Manual buttons, a 'Device online' badge
@@ -520,10 +497,8 @@
           'Label' column, which shows 'ReservoirLow' and so on.
     - Mistakes: edited a card's properties by accident several times,
       because clicking on the canvas selected the card, not the chart
-      inside it. The Project Browser tree is reliable. [The Property
-      Editor also vanished briefly: restored it by ...]
-    - Happy with the look. [Exported the project into 'ignition/' for
-      Git, and re-exported the tags to 'ignition/plant_tags.json'.]
+      inside it. The Project Browser tree is reliable.
+    - Happy with the look.
 
 25. Added a daily cap on automatic pumping.
     - Problem: if the soil never gets wet (a probe stuck dry or out of the
@@ -539,7 +514,7 @@
       Manual pumping has its own hourly cap and isn't affected.
       'watering_main.py' passes 'AUTO_DAILY_BUDGET_SECONDS = 60' (12
       bursts, or about four full watering episodes a day).
-    - Tests: 'test_pump_cap.py' [file name] with 7 tests, including a
+    - Tests: 'test_pump_cap.py' with 7 tests, including a
       simulated full day with a probe that never gets wet (it pumped for
       at most 60 s) and the manual path being unaffected. Compared with
       the original controller over 200 random runs with no cap set:
@@ -549,18 +524,15 @@
       (which files), and functions named 'test_*' inside them. A file
       doesn't need registering anywhere. 'pytest --collect-only -q' lists
       what it found.
-    - Uploaded the new 'controller.py' and 'watering_main.py' to the board
-      and [checked it started normally / tested the cap by temporarily
-      setting 'AUTO_DAILY_BUDGET_SECONDS' to 10 with the probe dry, and
-      saw fault 4 after two bursts, then set it back to 60].
+    - Uploaded the new 'controller.py' and 'watering_main.py' to the board.
     - In Ignition: added '4' ('Daily limit reached') to the 'Fault' label
       expression and a 'DailyLimitReached' alarm ('Fault' equal to 4,
-      High). [Confirm done.]
+      High).
 
 26. Packaged the rig and ran it from the charger instead of the PC.
     - Put the electronics (ESP32, relay, USB adapters) in a cardboard box,
       above the water level, with the pump, reservoir and plant outside
-      it. [Plant in a tray to catch overflow.]
+      it.
     - Powered the ESP32 from a USB charger. [Checked it booted and
       reconnected to WiFi without the PC, and that Ignition's device
       showed Connected with the heartbeat counting.]
@@ -587,27 +559,13 @@
       paper.
     - Plugged the pump straight into the charger, in water: it ran. So
       the pump and charger were fine, and the fault was between them.
-      [Bypassed the relay by joining the COM and NO wires together:
-      confirm whether I did this, and what it showed.]
-    - Cause: a loose cable between the relay and the adapters. [Say which
-      one: COM, NO, or an adapter terminal.] Re-fitted it, and the pump
-      ran from the Pump now button again. [Tug-tested every terminal on
-      the pump circuit afterwards.]
+      Also bypassed the relay by joining the COM and NO wires together:
+      this worked, showed it wasnt an issue with some of the wires.
+    - Cause: a loose cable between the relay and the adapters. 
+      Re-fitted it, and the pump ran from the Pump now button again.
     - This is the second time a wire on the pump side has worked loose
       (the first was the + wire on the female adapter). Both times it was
-      after the wires had been moved. [Added strain relief: tied or taped
-      the wires so they can't be pulled.]
-    - Lessons:
-        - 'PumpOn' in Ignition is what the controller commanded, not proof
-          that the pump moved water. A dead pump circuit looked like a
-          working system, because nothing measures flow or current.
-        - In Auto mode the same fault would show up on its own: three
-          bursts with no soil response raises the 'SoilNotResponding'
-          alarm, and the daily cap limits the pumping while it does. I
-          saw it in Manual mode only because I was watching the pump.
-        - A click means the coil works, not the load circuit. Split a
-          fault like this in half: pump straight to the charger first,
-          then the wiring.
+      after the wires had been moved.
 
 28. Assembled rig... introducing SAPH!
   - Needed to order a new plug (which could have both USB-C and USB2). 
